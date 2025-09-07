@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle Love Letter</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+      font-family: "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    /* Puzzle Section */
+    #puzzle {
+      text-align: center;
+    }
+
+    #wordSlots {
+      font-size: 2em;
+      letter-spacing: 8px;
+      margin-bottom: 20px;
+    }
+
+    .letters {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    .letter {
+      background: #fff;
+      padding: 15px 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      font-size: 1.5em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .letter.correct {
+      background: #8ef08e;
+      transform: scale(1.2);
+    }
+
+    .letter.wrong {
+      background: #ff7f7f;
+      animation: shake 0.3s;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+
+    /* Envelope Section */
+    #envelopeSection {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .envelope {
+      position: relative;
+      width: 300px;
+      height: 200px;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.6s ease;
+    }
+
+    .envelope:hover {
+      transform: scale(1.05);
+    }
+
+    .flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 150px solid transparent;
+      border-right: 150px solid transparent;
+      border-bottom: 100px solid #ffb6c1;
+      transform-origin: top;
+      transition: transform 0.6s ease;
+      z-index: 2;
+    }
+
+    .letterInside {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      text-align: left;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: top 0.6s ease;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #444;
+      overflow-y: auto;
+      white-space: pre-line;
+    }
+
+    .envelope.open .flap {
+      transform: rotateX(180deg);
+    }
+
+    .envelope.open .letterInside {
+      top: 0;
+    }
+
+    /* Floating Hearts */
+    .heart {
+      position: absolute;
+      bottom: 0;
+      font-size: 24px;
+      animation: floatUp 6s linear infinite;
+      opacity: 0.8;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-500px) scale(1.5);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Puzzle First -->
+  <div id="puzzle">
+    <h2>Solve the Puzzle to Open the Letter 💌</h2>
+    <div id="wordSlots"></div>
+    <div class="letters" id="letterButtons"></div>
+  </div>
+
+  <!-- Envelope Section -->
+  <div id="envelopeSection">
+    <div class="envelope" onclick="this.classList.toggle('open')">
+      <div class="flap"></div>
+      <div class="letterInside">
+        <h2>💖</h2>
+        <p id="message"></p>
+        <div id="hearts"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Puzzle Logic
+    const word = "26072019".toUpperCase();
+    let currentIndex = 0;
+
+    const slots = document.getElementById("wordSlots");
+    const lettersDiv = document.getElementById("letterButtons");
+
+    // Show empty slots
+    slots.innerHTML = "_ ".repeat(word.length);
+
+    // Generate extra letters (A–Z)
+    let alphabet = "123456789987654321123456789987654321123456789".split("");
+    let pool = new Set([...word.split(""), ...alphabet.slice(0, 16)]); // word letters + 16 extras
+    let letterPool = Array.from(pool);
+
+    // Shuffle letters
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    shuffle(letterPool).forEach(l => {
+      const btn = document.createElement("div");
+      btn.classList.add("letter");
+      btn.textContent = l;
+      btn.onclick = () => {
+        if (l === word[currentIndex]) {
+          btn.classList.add("correct");
+          currentIndex++;
+          const shown = word.substring(0, currentIndex).split("").join(" ");
+          const rest = "_ ".repeat(word.length - currentIndex);
+          slots.innerHTML = shown + " " + rest;
+
+          if (currentIndex === word.length) {
+            // Puzzle complete
+            document.getElementById("puzzle").style.display = "none";
+            document.getElementById("envelopeSection").style.display = "flex";
+          }
+        } else {
+          btn.classList.add("wrong");
+          setTimeout(() => btn.classList.remove("wrong"), 500);
+        }
+      };
+      lettersDiv.appendChild(btn);
+    });
+
+    // Floating hearts generator
+    function createHeart() {
+      const heart = document.createElement("div");
+      heart.classList.add("heart");
+      heart.textContent = "❤️";
+      heart.style.left = Math.random() * 100 + "%";
+      heart.style.animationDuration = (4 + Math.random() * 3) + "s";
+      document.getElementById("hearts").appendChild(heart);
+
+      setTimeout(() => {
+        heart.remove();
+      }, 6000);
+    }
+
+    setInterval(createHeart, 500);
+
+    // Your custom message inside the letter
+    document.getElementById("message").textContent =
+      "Hi, it’s me.\nI hope u’re doing well and that life is being kind to u🥲. " +
+      "I know it’s exam season, and I can imagine it might feel stressful at times, " +
+      "but I truly hope you’re taking care of yourself....\n\n" +
+      "Plz remember, even quietly from afar, someone is cheering u on and wishing u nothing but the best.💚\n\n" +
+      "A friend";
+  </script>
+</body>
+</html>
+
